@@ -327,7 +327,7 @@ export default function Analyzer() {
         </div>
       </div>
 
-      <div ref={resultRef}>{result ? <Results result={result} /> : null}</div>
+      <div ref={resultRef} className="scroll-mt-20">{result ? <Results result={result} /> : null}</div>
 
       <UpgradeModal
         open={modalOpen}
