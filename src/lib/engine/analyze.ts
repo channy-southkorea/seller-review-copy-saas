@@ -373,20 +373,33 @@ export function analyzeReviews(input: AnalyzeInput): AnalysisResult {
       ? `${topObjection.aspect === "noise" ? "소음" : topObjection.label} 걱정? ${ASPECT_BY_KEY[topObjection.aspect].negative.killer}`
       : `${top2?.headline ?? top?.headline ?? "리뷰로 검증된 선택"}`,
     rationale: topObjection
-      ? `부정 리뷰 ${topObjection.negativeMentions}건이 지적한 ‘${topObjection.label}’을 헤드라인에서 먼저 받아치는 구성입니다.`
+      ? `부정 리뷰 ${topObjection.negativeMentions}건이 지적한 ${quoted(topObjection.label)} 헤드라인에서 먼저 받아치는 구성입니다.`
       : "부정 신호가 적어 두 번째 소구점을 전면에 세웠습니다.",
   });
+  const FALLBACK_HEADS = [
+    "고객이 먼저 말한 이유가 있습니다",
+    "리뷰로 검증된 선택, 지금 확인하세요",
+    "받아 본 사람이 다시 찾는 제품",
+  ];
+  const usedHeads = new Set(headlines.map((h) => h.text));
+  let fi = 0;
   while (headlines.length < 3) {
+    const fb = FALLBACK_HEADS[fi++] ?? "리뷰로 검증된 선택";
+    if (usedHeads.has(fb)) continue;
+    usedHeads.add(fb);
     headlines.push({
       tag: "브랜드 약속",
-      text: style.cta,
+      text: fb,
       rationale: "리뷰 근거가 부족해 브랜드 약속형 문장으로 채웠습니다.",
     });
   }
 
   const blocks: CopyBlock[] = positives.slice(0, 3).map((p, i) => {
     const def = ASPECT_BY_KEY[p.aspect];
-    const proofBase = `리뷰 ${p.mentions}건 중 ${p.positiveMentions}건이 ${quoted(p.label)} 좋게 평가했습니다.`;
+    const proofBase =
+      p.mentions <= 1
+        ? `리뷰 ${p.mentions}건이 ${quoted(p.label)} 좋게 평가했습니다.`
+        : `리뷰 ${p.mentions}건 중 ${p.positiveMentions}건이 ${quoted(p.label)} 좋게 평가했습니다.`;
     let proof = proofBase;
     if (tone === "emotional" && p.quotes[0]) proof = `“${p.quotes[0]}”`;
     else if (tone === "impact") proof = `${p.quotes[0] ? `“${cut(p.quotes[0], 40)}” · ` : ""}${p.label} ${p.positiveMentions}건`;
@@ -400,9 +413,12 @@ export function analyzeReviews(input: AnalyzeInput): AnalysisResult {
   // 특장점 3단을 항상 채웁니다(리뷰가 적어 소구점이 모자랄 때).
   if (blocks.length < 3) {
     const used = new Set(positives.map((p) => p.label));
-    const fillers = Array.from(keywordMap.entries())
-      .filter(([w, c]) => c >= 1 && !used.has(w) && !FILLER_BLOCKLIST.has(w) && w.length >= 2)
-      .sort((a, b) => b[1] - a[1]);
+    const fillers =
+      positives.length > 0
+        ? Array.from(keywordMap.entries())
+            .filter(([w, c]) => c >= 2 && !used.has(w) && !FILLER_BLOCKLIST.has(w) && w.length >= 2)
+            .sort((a, b) => b[1] - a[1])
+        : [];
     for (const [word, count] of fillers) {
       if (blocks.length >= 3) break;
       blocks.push({
@@ -411,19 +427,27 @@ export function analyzeReviews(input: AnalyzeInput): AnalysisResult {
         proof: `리뷰 ${count}건에서 언급 · ${word}`,
       });
     }
-    if (blocks.length < 3) {
-      blocks.push({
-        title: `${blocks.length + 1}. 주문부터 도착까지, 미리 안내합니다`,
+    const PANIC_BLOCKS = [
+      {
+        title: "주문부터 도착까지, 미리 안내합니다",
         body: ASPECT_BY_KEY.delivery.negative.detail,
         proof: "배송·포장 안내 블록",
-      });
-    }
+      },
+      {
+        title: "문제가 생겨도 혼자 두지 않습니다",
+        body: ASPECT_BY_KEY.service.negative.detail,
+        proof: "교환·AS 안내 블록",
+      },
+      {
+        title: "리뷰 원문을 가공 없이 보여드립니다",
+        body: ASPECT_BY_KEY.trust.negative.detail,
+        proof: "신뢰 안내 블록",
+      },
+    ];
+    let pi = 0;
     while (blocks.length < 3) {
-      blocks.push({
-        title: `${blocks.length + 1}. ${style.cta}`,
-        body: "리뷰에서 확인된 포인트를 중심으로 특장점을 구성했습니다. 제품 사양과 함께 배치해 보세요.",
-        proof: "리뷰 근거 보강 필요",
-      });
+      const base = PANIC_BLOCKS[pi++ % PANIC_BLOCKS.length];
+      blocks.push({ ...base, title: `${blocks.length + 1}. ${base.title}` });
     }
   }
 
@@ -457,6 +481,14 @@ export function analyzeReviews(input: AnalyzeInput): AnalysisResult {
   if (topObjection) summaryParts.push(`먼저 방어할 지점은 ‘${topObjection.label}’(${topObjection.negativeMentions}건)입니다.`);
   else summaryParts.push("부정 신호가 거의 없어 방어 포인트는 최소 수준입니다.");
 
+  let warning: string | undefined;
+  if (!top) {
+    warning =
+      "긍정·부정 신호를 거의 찾지 못했습니다. 리뷰를 5건 이상(각 1문장 이상) 넣으면 소구점과 카피가 정확해집니다.";
+  } else if (positiveCount < 3) {
+    warning = "긍정 리뷰가 적어 카피 근거가 약합니다. 리뷰를 조금 더 넣으면 정확도가 올라갑니다.";
+  }
+
   return {
     meta: {
       engine: "builtin",
@@ -469,6 +501,7 @@ export function analyzeReviews(input: AnalyzeInput): AnalysisResult {
       avgScore: Math.round(avgScore * 100) / 100,
       topAspects: ranked.slice(0, 3).map((a) => `${a.label}(${a.mentions})`),
       elapsedMs: Date.now() - started,
+      warning,
     },
     summary: summaryParts.join(" "),
     positives,
@@ -477,9 +510,7 @@ export function analyzeReviews(input: AnalyzeInput): AnalysisResult {
       headlines: headlines.slice(0, 3),
       blocks,
       faqs: faqs.slice(0, 5),
-      oneLiner: name
-        ? `${name} — ${top?.headline ?? "리뷰로 검증된 제품"}`
-        : `${top?.headline ?? "리뷰로 검증된 제품"}`,
+      oneLiner: `${name ? `${name} — ` : ""}${top?.headline ?? "리뷰로 검증된 제품"}. ${style.cta}`,
     },
     keywords: topKeywordsList,
     negativeKeywords: topKeywords(negativeKeywordMap, 10),
