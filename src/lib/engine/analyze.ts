@@ -74,14 +74,31 @@ function quoted(label: string, kind: "을를" | "은는" | "이가" | "과와" =
   return `‘${label}’${particle(label, kind)}`;
 }
 
-/** 부정 문장은 가장 먼저 언급된 주제 하나에만 귀속시킵니다(소음 vs 사용 어려움 혼동 방지). */
-function primaryAspectKey(text: string): string | null {
+/** 부정 문장은 '부정 신호와 가장 가까운 주제' 하나에만 귀속시킵니다. */
+function primaryNegativeAspectKey(text: string): string | null {
   const lower = text.toLowerCase();
-  let best: { key: string; idx: number } | null = null;
+  let target = -1;
+  let bestW = 0;
+  for (const t of NEGATIVE_TERMS) {
+    if (!t.term) continue;
+    let idx = lower.indexOf(t.term);
+    while (idx !== -1) {
+      if (t.w > bestW && !isNegated(lower, idx, t.term.length)) {
+        bestW = t.w;
+        target = idx;
+      }
+      idx = lower.indexOf(t.term, idx + t.term.length);
+    }
+  }
+  if (target < 0) target = 0;
+
+  let best: { key: string; dist: number } | null = null;
   for (const a of ASPECTS) {
     for (const p of a.patterns) {
       const i = lower.indexOf(p);
-      if (i !== -1 && (!best || i < best.idx)) best = { key: a.key, idx: i };
+      if (i === -1) continue;
+      const dist = Math.abs(i - target);
+      if (!best || dist < best.dist) best = { key: a.key, dist };
     }
   }
   return best?.key ?? null;
@@ -216,7 +233,7 @@ export function analyzeReviews(input: AnalyzeInput): AnalysisResult {
 
       for (const key of aspects) {
         if (sentiment === "negative" && aspects.length > 1) {
-          const primary = primaryAspectKey(sentence);
+          const primary = primaryNegativeAspectKey(sentence);
           if (primary !== key) continue;
         }
         const def = ASPECT_BY_KEY[key];

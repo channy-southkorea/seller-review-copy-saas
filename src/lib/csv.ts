@@ -94,7 +94,13 @@ export function parseReviewFile(fileName: string, text: string): { reviews: stri
         }
         col = best;
       }
-      const startRow = header.includes("review") || header.some((h) => REVIEW_KEYS.includes(h)) ? 1 : 0;
+      const startRow = (() => {
+        const first = (rows[0][col] ?? "").trim();
+        if (!first) return 1;
+        const looksLikeHeader =
+          first.length <= 20 && /리뷰|후기|review|내용|comment|text|평가/i.test(first) && !/[.!?]/.test(first);
+        return looksLikeHeader ? 1 : 0;
+      })();
       const lines = rows
         .slice(startRow)
         .map((r) => (r[col] ?? "").replace(/\s+/g, " ").trim())
