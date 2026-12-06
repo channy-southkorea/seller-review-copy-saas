@@ -106,7 +106,7 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-2">
             <a href="#analyzer" className="hidden text-[13px] font-semibold text-ink-600 hover:text-ink-950 sm:block">
-              무료 체험 3회
+              무료 체험
             </a>
             <a href="#analyzer" className="btn-dark !px-4 !py-2.5 !text-[13px]">
               리뷰 분석 시작
