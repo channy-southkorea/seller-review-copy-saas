@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LegalShell from "@/components/LegalShell";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "개인정보처리방침 — 리뷰킷",
@@ -17,7 +18,7 @@ export default function PrivacyPage() {
           h: "수집하는 개인정보 항목",
           body: [
             "서비스 이용 과정에서 수집: 접속 로그, 브라우저 정보, 무료 체험 횟수(브라우저 로컬 저장소).",
-            "유료 결제 시: 이메일, 주문·구독 식별자, 결제 상태. 카드번호 등 결제 수단 정보는 LemonSqueezy가 처리하며 서비스는 저장하지 않습니다.",
+            "유료 결제 시: 이메일, 주문·구독 식별자, 결제 상태. 카드번호 등 결제 수단 정보는 Paddle이 처리하며 서비스는 저장하지 않습니다.",
             "이용자가 입력하는 리뷰 텍스트: 구매자 이름·연락처 등 개인정보가 포함되지 않도록 미리 제거해 주세요.",
           ],
         },
@@ -39,9 +40,9 @@ export default function PrivacyPage() {
         {
           h: "처리 위탁 및 국외 이전",
           body: [
-            "호스팅: Vercel Inc. (서비스 페이지 및 API 운영)",
-            "결제: LemonSqueezy (구독 결제·영수증·세금 처리)",
-            "AI 분석: 이용 환경에 설정된 대규모 언어모델 제공자(예: Anthropic, OpenAI). 리뷰 텍스트가 분석 목적으로 전송될 수 있습니다.",
+            "호스팅: Vercel Inc. (서비스 페이지 및 API 운영, 미국)",
+            "결제: Paddle.com Market Ltd. (구독 결제·영수증·세금 처리, 영국) — Paddle의 개인정보처리방침이 함께 적용됩니다.",
+            "AI 분석: 이용 환경에 설정된 대규모 언어모델 제공자(예: Anthropic, OpenAI, 미국). 리뷰 텍스트가 분석 목적으로 전송될 수 있습니다.",
             "위 수탁사는 각자의 개인정보 보호 정책에 따라 정보를 처리합니다.",
           ],
         },
@@ -49,7 +50,7 @@ export default function PrivacyPage() {
           h: "이용자의 권리",
           body: [
             "이용자는 자신의 개인정보 열람·정정·삭제·처리정지를 요청할 수 있습니다.",
-            "구독 해지 및 결제 정보 변경은 LemonSqueezy 고객 포털 또는 support@reviewkit.app 으로 요청할 수 있습니다.",
+            `구독 해지 및 결제 정보 변경은 Paddle 영수증의 구독 관리 링크 또는 서비스 문의 메일(${SUPPORT_EMAIL})로 요청할 수 있습니다.`,
           ],
         },
         {
@@ -62,7 +63,7 @@ export default function PrivacyPage() {
         {
           h: "개인정보 보호 책임자 및 문의",
           body: [
-            "개인정보 관련 문의: support@reviewkit.app",
+            `개인정보 관련 문의: ${SUPPORT_EMAIL}`,
             "서비스는 이용자의 문의를 영업일 기준 3일 이내에 답변하도록 노력합니다.",
           ],
         },

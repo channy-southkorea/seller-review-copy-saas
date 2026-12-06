@@ -2,7 +2,7 @@
 /**
  * 리뷰킷 스모크 테스트
  * 실행: node scripts/smoke-test.mjs   (기본 http://localhost:3000)
- * 환경변수: BASE_URL, LEMONSQUEEZY_WEBHOOK_SECRET(서버와 같은 값)
+ * 환경변수: BASE_URL, PADDLE_WEBHOOK_SECRET(서버와 같은 값)
  */
 
 import crypto from "node:crypto";
@@ -69,6 +69,9 @@ async function main() {
   ok("브랜드 문구 포함", home.includes("리뷰 3분"));
   ok("분석기 UI 포함", home.includes("리뷰 분석기"));
   ok("요금제 9,900원 표기", home.includes("9,900"));
+  ok("Paddle 결제 안내 노출", home.includes("Paddle"));
+  ok("LemonSqueezy 잔여 문구 없음", !home.includes("LemonSqueezy"));
+  ok("환불 정책 링크 포함", home.includes('href="/refund"'));
 
   console.log("\n[3] 청소기 리뷰 분석");
   const a = await post("/api/analyze", { reviews: SAMPLE, productName: "에어로 스틱 무선청소기", tone: "trust" });
@@ -99,44 +102,85 @@ async function main() {
   const empty = await post("/api/analyze", {});
   ok("빈 요청 400", empty.status === 400);
 
-  console.log("\n[6] LemonSqueezy 웹훅");
-  const secret = process.env.LEMONSQUEEZY_WEBHOOK_SECRET;
+  console.log("\n[6] Paddle 웹훅");
+  const secret = process.env.PADDLE_WEBHOOK_SECRET;
+  const PADDLE_PATH = "/api/webhooks/paddle";
   const payload = JSON.stringify({
-    meta: { event_name: "subscription_created", custom_data: { user_id: "test-1" } },
+    event_id: "ntf_test_123",
+    event_type: "subscription.activated",
+    occurred_at: "2026-12-06T00:00:00Z",
     data: {
-      type: "subscriptions",
-      id: "123456",
-      attributes: {
-        status: "active",
-        customer_id: 777,
-        order_id: 888,
-        product_id: 999,
-        variant_id: 1000,
-        user_email: "seller@example.com",
-        renews_at: "2027-01-06T00:00:00Z",
-      },
+      id: "sub_01test123",
+      status: "active",
+      customer_id: "ctm_01test123",
+      custom_data: { email: "seller@example.com" },
+      items: [{ price: { id: "pri_01test123", product_id: "pro_01test123" }, quantity: 1 }],
+      current_billing_period: { starts_at: "2026-12-06T00:00:00Z", ends_at: "2027-01-06T00:00:00Z" },
     },
   });
 
+  const endpoint = await fetch(`${BASE}${PADDLE_PATH}`).then((r) => r.json()).catch(() => null);
+  ok("GET 웹훅 엔드포인트 안내", endpoint?.ok === true && endpoint?.endpoint === PADDLE_PATH);
+
   if (!secret) {
-    const res = await post("/api/webhooks/lemonsqueezy", payload, { "x-signature": "deadbeef" });
+    const res = await post(PADDLE_PATH, payload, { "paddle-signature": "ts=1;h1=deadbeef" });
     ok("시크릿 미설정 시 503", res.status === 503, res.json?.error ?? "");
-    console.log("     (LEMONSQUEEZY_WEBHOOK_SECRET 을 넣고 서버를 띄우면 서명 검증까지 테스트됩니다)");
+    ok("시크릿 미설정 시 configured:false", res.json?.configured === false);
+    console.log("     (PADDLE_WEBHOOK_SECRET 을 넣고 서버를 띄우면 서명 검증까지 테스트됩니다)");
   } else {
-    const good = crypto.createHmac("sha256", secret).update(payload, "utf8").digest("hex");
-    const goodRes = await post("/api/webhooks/lemonsqueezy", payload, { "x-signature": good });
+    const sign = (body, ts = Math.floor(Date.now() / 1000)) => {
+      const h1 = crypto.createHmac("sha256", secret).update(`${ts}:${body}`, "utf8").digest("hex");
+      return `ts=${ts};h1=${h1}`;
+    };
+
+    const goodRes = await post(PADDLE_PATH, payload, { "paddle-signature": sign(payload) });
     ok("정상 서명 200", goodRes.status === 200, goodRes.json?.event ?? "");
-    const badRes = await post("/api/webhooks/lemonsqueezy", payload, { "x-signature": "0".repeat(64) });
-    ok("위조 서명 401", badRes.status === 401);
-    const noSig = await post("/api/webhooks/lemonsqueezy", payload);
+    ok(
+      "subscription.activated 처리",
+      goodRes.json?.event === "subscription.activated" && goodRes.json?.subscriptionId === "sub_01test123",
+    );
+
+    const forged = sign(payload).replace(/h1=(.)/, (m, c) => `h1=${c === "0" ? "1" : "0"}`);
+    const badRes = await post(PADDLE_PATH, payload, { "paddle-signature": forged });
+    ok("위조 서명 401", badRes.status === 401, badRes.json?.reason ?? "");
+
+    const noSig = await post(PADDLE_PATH, payload);
     ok("서명 누락 401", noSig.status === 401);
+
+    const staleRes = await post(PADDLE_PATH, payload, {
+      "paddle-signature": sign(payload, Math.floor(Date.now() / 1000) - 3600),
+    });
+    ok("만료된 타임스탬프 401", staleRes.status === 401, staleRes.json?.reason ?? "");
+
+    const tampered = payload.replace("sub_01test123", "sub_01tampered");
+    const tamperedRes = await post(PADDLE_PATH, tampered, { "paddle-signature": sign(payload) });
+    ok("본문 변조 401", tamperedRes.status === 401);
+
+    const txn = JSON.stringify({
+      event_id: "ntf_test_456",
+      event_type: "transaction.completed",
+      occurred_at: "2026-12-06T00:00:00Z",
+      data: {
+        id: "txn_01test123",
+        status: "completed",
+        customer_id: "ctm_01test123",
+        subscription_id: "sub_01test123",
+        currency_code: "KRW",
+        details: { totals: { total: "9900" } },
+      },
+    });
+    const txnRes = await post(PADDLE_PATH, txn, { "paddle-signature": sign(txn) });
+    ok("transaction.completed 200", txnRes.status === 200, txnRes.json?.event ?? "");
   }
 
-  console.log("\n[7] 약관 페이지");
-  for (const p of ["/terms", "/privacy"]) {
+  console.log("\n[7] 약관·정책 페이지");
+  for (const p of ["/terms", "/privacy", "/refund", "/contact"]) {
     const res = await fetch(`${BASE}${p}`);
     ok(`${p} 200`, res.status === 200);
   }
+  const refund = await fetch(`${BASE}/refund`).then((r) => r.text()).catch(() => "");
+  ok("환불 정책 본문", refund.includes("환불 정책") && refund.includes("7일"));
+  ok("환불 문의 메일 표기", /[\w.+-]+@[\w-]+\.[\w.]+/.test(refund));
 
   console.log(`\n결과: ${pass} 통과 / ${fail} 실패\n`);
   process.exit(fail ? 1 : 0);

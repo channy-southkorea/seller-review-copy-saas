@@ -1,5 +1,6 @@
 import Analyzer from "@/components/Analyzer";
 import ProCta from "@/components/ProCta";
+import { PRO_PRICE_LABEL, SUPPORT_EMAIL } from "@/lib/site";
 
 const FEATURES = [
   {
@@ -56,11 +57,11 @@ const FAQS = [
   },
   {
     q: "결제와 해지는 어떻게 하나요?",
-    a: "Pro 구독은 LemonSqueezy를 통해 카드 또는 페이팔로 결제되며, 언제든 해지할 수 있습니다. 해지하면 다음 결제일부터 과금되지 않고 무료 플랜으로 전환됩니다.",
+    a: "Pro 구독은 Paddle을 통해 카드·PayPal·Apple Pay로 결제되며, 언제든 해지할 수 있습니다. 해지하면 다음 결제일부터 과금되지 않고 무료 플랜으로 전환됩니다.",
   },
   {
     q: "환불이 되나요?",
-    a: "결제 후 7일 이내, Pro 분석을 사용하지 않은 경우 전액 환불해 드립니다. 결제 영수증에 안내된 채널로 요청해 주세요.",
+    a: "결제 후 7일 이내, Pro 분석을 사용하지 않은 경우 전액 환불해 드립니다. 자세한 조건과 요청 방법은 환불 정책(/refund) 페이지를 확인해 주세요.",
   },
 ];
 
@@ -274,13 +275,19 @@ export default function Home() {
               ))}
             </ul>
             <div className="mt-6">
-              <ProCta className="btn-primary w-full" note="LemonSqueezy 보안 결제 · 카드 / PayPal" />
+              <ProCta
+                className="btn-primary w-full"
+                note="Paddle 보안 결제 · 카드 / PayPal · Apple Pay"
+              />
             </div>
           </div>
         </div>
         <p className="mx-auto mt-4 max-w-3xl text-center text-[11.5px] leading-relaxed text-ink-400">
-          Pro는 월 단위 자동 결제이며, 해지 시 다음 결제일부터 과금되지 않습니다. 결제 후 7일 이내 미사용 시 전액
-          환불됩니다.
+          Pro는 월 {PRO_PRICE_LABEL}원 부가세 포함 · 월 단위 자동 결제이며, 해지 시 다음 결제일부터 과금되지 않습니다.
+          결제 후 7일 이내 미사용 시 전액 환불됩니다.{" "}
+          <a href="/refund" className="underline underline-offset-2 hover:text-ink-600">
+            환불 정책 보기
+          </a>
         </p>
       </section>
 
@@ -291,7 +298,7 @@ export default function Home() {
             <p className="eyebrow">FAQ</p>
             <h2 className="section-title mt-2">자주 묻는 질문</h2>
             <p className="mt-3 text-[13.5px] leading-relaxed text-ink-600">
-              더 궁금한 점이 있으면 support@reviewkit.app 으로 알려 주세요.
+              더 궁금한 점이 있으면 {SUPPORT_EMAIL} 로 알려 주세요.
             </p>
           </div>
           <div className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-white">
@@ -379,15 +386,21 @@ export default function Home() {
               <a href="/privacy" className="block hover:text-ink-900">
                 개인정보처리방침
               </a>
-              <a href="mailto:support@reviewkit.app" className="block hover:text-ink-900">
-                support@reviewkit.app
+              <a href="/refund" className="block hover:text-ink-900">
+                환불 정책
+              </a>
+              <a href="/contact" className="block hover:text-ink-900">
+                문의하기
+              </a>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="block hover:text-ink-900">
+                {SUPPORT_EMAIL}
               </a>
             </div>
           </div>
         </div>
         <div className="container-x mt-8 flex flex-col gap-2 border-t border-ink-100 pt-6 text-[11.5px] text-ink-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 ReviewKit. All rights reserved.</p>
-          <p>결제는 LemonSqueezy를 통해 처리됩니다 · MVP 데모 버전</p>
+          <p>결제는 Paddle이 처리합니다 · MVP 데모 버전</p>
         </div>
       </footer>
     </main>

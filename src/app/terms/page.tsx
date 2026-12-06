@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LegalShell from "@/components/LegalShell";
+import { PRO_PRICE_LABEL, SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "이용약관 — 리뷰킷",
@@ -18,6 +19,7 @@ export default function TermsPage() {
           body: [
             "'서비스'란 이용자가 입력한 상품 리뷰 텍스트를 분석해 긍정 소구점, 불만·개선점, 상세페이지용 카피 초안을 생성하는 웹 기반 도구를 말합니다.",
             "'이용자'란 본 약관에 동의하고 서비스를 이용하는 개인 또는 사업자를 말합니다.",
+            "'운영자'란 리뷰킷(ReviewKit)을 운영하는 자를 말합니다.",
           ],
         },
         {
@@ -31,8 +33,9 @@ export default function TermsPage() {
         {
           h: "요금 및 결제",
           body: [
-            "Pro 플랜은 월 9,900원(부가세 포함)의 월 단위 자동 결제 상품입니다.",
-            "결제는 LemonSqueezy를 통해 처리되며, 카드 정보는 서비스가 직접 저장하지 않습니다.",
+            `Pro 플랜은 월 ${PRO_PRICE_LABEL}원(부가세 포함)의 월 단위 자동 결제 상품입니다. 무료 플랜은 0원이며 카드 등록 없이 체험 3회를 제공합니다.`,
+            "결제는 Paddle.com Market Ltd.(이하 'Paddle')를 통해 처리되며, 카드 정보는 서비스가 직접 저장하지 않습니다. Paddle은 판매자(Merchant of Record)로서 세금 계산·영수증 발급을 담당합니다.",
+            "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.",
             "이용자는 언제든 구독을 해지할 수 있고, 해지 시 다음 결제일부터 과금되지 않습니다.",
           ],
         },
@@ -40,8 +43,9 @@ export default function TermsPage() {
           h: "청약철회 및 환불",
           body: [
             "결제일로부터 7일 이내에 Pro 유료 기능을 사용하지 않은 경우 전액 환불합니다.",
-            "이미 분석을 사용한 경우 디지털 콘텐츠 제공이 개시된 것으로 보아 환불이 제한될 수 있으며, 서비스 장애로 이용이 불가능한 경우는 예외로 합니다.",
-            "환불 요청은 결제 영수증에 안내된 채널 또는 support@reviewkit.app 으로 접수할 수 있습니다.",
+            "이미 분석을 사용한 경우 디지털 콘텐츠 제공이 개시된 것으로 보아 전액 환불이 제한될 수 있으며, 사용분을 공제한 환불 또는 서비스 장애로 이용이 불가능한 경우의 환불은 예외로 합니다.",
+            "환불 조건·요청 방법·처리 기간은 별도의 '환불 정책'(/refund) 페이지에 명시되어 있으며, 본 약관과 함께 적용됩니다.",
+            `환불 요청은 Paddle 영수증에 안내된 고객 지원 링크 또는 서비스 문의 메일(${SUPPORT_EMAIL})로 접수할 수 있습니다.`,
           ],
         },
         {
@@ -65,6 +69,14 @@ export default function TermsPage() {
           body: [
             "운영자는 천재지변, 외부 결제·호스팅 장애 등 불가항력으로 인한 서비스 중단에 책임을 지지 않습니다.",
             "이용자가 생성된 카피를 그대로 게시해 발생한 분쟁·손해에 대해 운영자는 책임을 지지 않습니다.",
+          ],
+        },
+        {
+          h: "운영자 정보",
+          body: [
+            "서비스명: 리뷰킷 (ReviewKit)",
+            `고객 문의: ${SUPPORT_EMAIL}`,
+            "사업자등록번호·통신판매업 신고번호 등 법정 표기 사항은 유료 판매 개시 전 본 약관과 사이트 하단에 표기합니다.",
           ],
         },
         {

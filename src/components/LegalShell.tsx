@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export default function LegalShell({
   title,
@@ -53,7 +54,21 @@ export default function LegalShell({
         </div>
 
         <p className="mt-10 rounded-xl border border-ink-100 bg-ink-50 px-4 py-3 text-[11.5px] leading-relaxed text-ink-500">
-          본 문서는 서비스 출시를 위한 초안이며, 정식 오픈 전 법률 검토를 거쳐 확정됩니다. 문의: support@reviewkit.app
+          본 문서는 서비스 출시를 위한 초안이며, 정식 오픈 전 법률 검토를 거쳐 확정됩니다. 문의: {SUPPORT_EMAIL}
+        </p>
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[11.5px] text-ink-500">
+          <Link href="/terms" className="hover:text-ink-900">
+            이용약관
+          </Link>
+          <Link href="/privacy" className="hover:text-ink-900">
+            개인정보처리방침
+          </Link>
+          <Link href="/refund" className="hover:text-ink-900">
+            환불 정책
+          </Link>
+          <Link href="/contact" className="hover:text-ink-900">
+            문의하기
+          </Link>
         </p>
       </article>
     </main>
